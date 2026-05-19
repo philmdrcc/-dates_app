@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Даты — трекер важных событий</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: rgba(255,255,255,0.07);
+    --text: #f0f0f8;
+    --muted: rgba(240,240,248,0.4);
+    --accent1: #c8b5ff;
+    --accent2: #7ee8c8;
+    --accent3: #ffb47a;
+    --accent4: #ff8fa3;
+    --accent5: #7ab8ff;
+    --accent6: #ffe066;
+    --font-display: 'Unbounded', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(200,181,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(200,181,255,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow {
+    position: fixed;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(200,181,255,0.08) 0%, transparent 70%);
+    top: -200px; left: -100px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+  }
+
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 3rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .logo {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .logo span { color: var(--accent1); }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .add-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    background: var(--accent1);
+    color: #0a0a0f;
+    border: none;
+    border-radius: 100px;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .add-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(200,181,255,0.3);
+  }
+
+  .add-btn:active { transform: scale(0.97); }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 2.5rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-color, var(--accent1));
+    opacity: 0.6;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  .next-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem 2rem;
+    margin-bottom: 2.5rem;
+    display: none;
+    align-items: center;
+    gap: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .next-card::after {
+    content: 'БЛИЖАЙШЕЕ';
+    position: absolute;
+    top: 14px; right: 16px;
+    font-family: var(--font-display);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+  }
+
+  .next-card.visible { display: flex; }
+
+  .next-emoji {
+    font-size: 3rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .next-info { flex: 1; min-width: 0; }
+
+  .next-name {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .next-date {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .next-count {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .next-days {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--accent1);
+    line-height: 1;
+  }
+
+  .next-days-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .events-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .event-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 1rem;
+    transition: border-color 0.2s, transform 0.2s;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .event-row:hover {
+    border-color: rgba(255,255,255,0.15);
+    transform: translateX(4px);
+  }
+
+  .event-row.past {
+    opacity: 0.4;
+  }
+
+  .event-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .event-emoji {
+    font-size: 1.5rem;
+    line-height: 1;
+    width: 36px;
+    text-align: center;
+  }
+
+  .event-name {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 2px;
+  }
+
+  .event-date-text {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .bar-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 100px;
+    transition: width 0.8s cubic-bezier(.4,0,.2,1);
+  }
+
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .bar-days-text {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .bar-pct {
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .event-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.15);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 4px;
+    border-radius: 6px;
+    transition: color 0.15s, background 0.15s;
+  }
+
+  .delete-btn:hover {
+    color: var(--accent4);
+    background: rgba(255,143,163,0.1);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--muted);
+  }
+
+  .empty-state .big { font-size: 4rem; margin-bottom: 1rem; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface2);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 24px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 420px;
+    margin: 1rem;
+    animation: modalIn 0.25s cubic-bezier(.4,0,.2,1);
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+  }
+
+  .field {
+    margin-bottom: 1rem;
+  }
+
+  .field label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .field input, .field select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+
+  .field input:focus, .field select:focus {
+    border-color: var(--accent1);
+  }
+
+  .field select option { background: #1c1c26; }
+
+  .type-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .type-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 6px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.15s, background 0.15s;
+    color: var(--text);
+    font-size: 12px;
+  }
+
+  .type-btn .type-emoji { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+  .type-btn .type-label { font-size: 10px; color: var(--muted); }
+
+  .type-btn:hover, .type-btn.active {
+    border-color: var(--accent1);
+    background: rgba(200,181,255,0.08);
+  }
+
+  .modal-btns {
+    display: flex;
+    gap: 10px;
+    margin-top: 1.5rem;
+  }
+
+  .btn-cancel {
+    flex: 1;
+    padding: 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  .btn-cancel:hover { border-color: rgba(255,255,255,0.2); }
+
+  .btn-save {
+    flex: 2;
+    padding: 12px;
+    background: var(--accent1);
+    border: none;
+    border-radius: 100px;
+    color: #0a0a0f;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .btn-save:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(200,181,255,0.3);
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .today-badge {
+    background: rgba(126,232,200,0.15);
+    color: var(--accent2);
+    border: 1px solid rgba(126,232,200,0.3);
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="glow"></div>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="logo">dates<span>.</span></div>
+      <div class="subtitle">Трекер важных событий</div>
+    </div>
+    <button class="add-btn" onclick="openModal()">
+      + Добавить событие
+    </button>
+  </header>
+
+  <div class="stats">
+    <div class="stat-card" style="--accent-color: var(--accent1)">
+      <div class="stat-label">Всего событий</div>
+      <div class="stat-value" id="stat-total">0</div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--accent2)">
+      <div class="stat-label">Ближайшее (дней)</div>
+      <div class="stat-value" id="stat-nearest">—</div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--accent3)">
+      <div class="stat-label">В этом месяце</div>
+      <div class="stat-value" id="stat-month">0</div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--accent4)">
+      <div class="stat-label">Прошедших</div>
+      <div class="stat-value" id="stat-past">0</div>
+    </div>
+  </div>
+
+  <div class="next-card" id="next-card">
+    <div class="next-emoji" id="next-emoji"></div>
+    <div class="next-info">
+      <div class="next-name" id="next-name"></div>
+      <div class="next-date" id="next-date-text"></div>
+    </div>
+    <div class="next-count">
+      <div class="next-days" id="next-days-num"></div>
+      <div class="next-days-label">дней</div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <div class="section-title">События</div>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="events-list" id="events-list">
+    <div class="empty-state" id="empty-state">
+      <div class="big">📅</div>
+      <p>Пока нет событий.<br>Добавь первое — день рождения,<br>экзамен или поездку!</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title">Новое событие</div>
+
+    <div class="field">
+      <label>Название</label>
+      <input id="inp-name" type="text" placeholder="Например: Экзамен по физике" maxlength="50" />
+    </div>
+
+    <div class="field">
+      <label>Дата</label>
+      <input id="inp-date" type="date" />
+    </div>
+
+    <div class="field">
+      <label>Тип</label>
+      <div class="type-grid" id="type-grid">
+        <button class="type-btn active" data-emoji="🎂" data-label="День рождения" onclick="selectType(this)">
+          <span class="type-emoji">🎂</span>
+          <span class="type-label">День рождения</span>
+        </button>
+        <button class="type-btn" data-emoji="📝" data-label="Экзамен" onclick="selectType(this)">
+          <span class="type-emoji">📝</span>
+          <span class="type-label">Экзамен</span>
+        </button>
+        <button class="type-btn" data-emoji="✈️" data-label="Поездка" onclick="selectType(this)">
+          <span class="type-emoji">✈️</span>
+          <span class="type-label">Поездка</span>
+        </button>
+        <button class="type-btn" data-emoji="🎉" data-label="Праздник" onclick="selectType(this)">
+          <span class="type-emoji">🎉</span>
+          <span class="type-label">Праздник</span>
+        </button>
+        <button class="type-btn" data-emoji="🏆" data-label="Соревнование" onclick="selectType(this)">
+          <span class="type-emoji">🏆</span>
+          <span class="type-label">Соревнование</span>
+        </button>
+        <button class="type-btn" data-emoji="💊" data-label="Врач" onclick="selectType(this)">
+          <span class="type-emoji">💊</span>
+          <span class="type-label">Врач</span>
+        </button>
+        <button class="type-btn" data-emoji="🎸" data-label="Концерт" onclick="selectType(this)">
+          <span class="type-emoji">🎸</span>
+          <span class="type-label">Концерт</span>
+        </button>
+        <button class="type-btn" data-emoji="🎓" data-label="Выпускной" onclick="selectType(this)">
+          <span class="type-emoji">🎓</span>
+          <span class="type-label">Выпускной</span>
+        </button>
+        <button class="type-btn" data-emoji="📅" data-label="Другое" onclick="selectType(this)">
+          <span class="type-emoji">📅</span>
+          <span class="type-label">Другое</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Отмена</button>
+      <button class="btn-save" onclick="saveEvent()">Добавить →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = [
+  '#c8b5ff','#7ee8c8','#ffb47a','#ff8fa3','#7ab8ff','#ffe066','#b5f0a5','#f0b5e8'
+];
+
+const ACCENT_DARK = [
+  '#3a1a80','#0a4a36','#6b3a00','#6b0a20','#0a3060','#6b5000','#1a4a10','#4a1a40'
+];
+
+let events = JSON.parse(localStorage.getItem('dates_events') || '[]');
+let nextId = parseInt(localStorage.getItem('dates_nextid') || '1');
+let selectedEmoji = '🎂';
+
+function save() {
+  localStorage.setItem('dates_events', JSON.stringify(events));
+  localStorage.setItem('dates_nextid', String(nextId));
+}
+
+function daysUntil(dateStr) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const target = new Date(dateStr); target.setHours(0,0,0,0);
+  return Math.ceil((target - today) / 86400000);
+}
+
+function formatDate(dateStr) {
+  return new Date(dateStr).toLocaleDateString('ru-RU', { day:'numeric', month:'long', year:'numeric' });
+}
+
+function selectType(btn) {
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedEmoji = btn.dataset.emoji;
+}
+
+function openModal() {
+  document.getElementById('modal-overlay').classList.add('open');
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('inp-date').value = '';
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-name').focus();
+  document.querySelectorAll('.type-btn').forEach((b,i) => b.classList.toggle('active', i===0));
+  selectedEmoji = '🎂';
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function saveEvent() {
+  const name = document.getElementById('inp-name').value.trim();
+  const date = document.getElementById('inp-date').value;
+  if (!name || !date) {
+    document.getElementById('inp-name').style.borderColor = name ? '' : '#ff8fa3';
+    document.getElementById('inp-date').style.borderColor = date ? '' : '#ff8fa3';
+    return;
+  }
+  events.push({ id: nextId++, name, date, emoji: selectedEmoji });
+  save();
+  closeModal();
+  render();
+}
+
+function deleteEvent(id) {
+  events = events.filter(e => e.id !== id);
+  save();
+  render();
+}
+
+function render() {
+  const sorted = [...events].sort((a,b) => new Date(a.date) - new Date(b.date));
+  const future = sorted.filter(e => daysUntil(e.date) >= 0);
+  const past = sorted.filter(e => daysUntil(e.date) < 0);
+  const now = new Date();
+
+  document.getElementById('stat-total').textContent = events.length;
+  document.getElementById('stat-past').textContent = past.length;
+
+  const thisMonth = events.filter(e => {
+    const d = new Date(e.date);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }).length;
+  document.getElementById('stat-month').textContent = thisMonth;
+
+  const nearest = future[0];
+  if (nearest) {
+    const d = daysUntil(nearest.date);
+    document.getElementById('stat-nearest').textContent = d;
+    const nc = document.getElementById('next-card');
+    nc.classList.add('visible');
+    document.getElementById('next-emoji').textContent = nearest.emoji;
+    document.getElementById('next-name').textContent = nearest.name;
+    document.getElementById('next-date-text').textContent = formatDate(nearest.date);
+    document.getElementById('next-days-num').textContent = d;
+  } else {
+    document.getElementById('stat-nearest').textContent = '—';
+    document.getElementById('next-card').classList.remove('visible');
+  }
+
+  const list = document.getElementById('events-list');
+  const empty = document.getElementById('empty-state');
+
+  if (events.length === 0) {
+    list.innerHTML = '';
+    list.appendChild(empty);
+    return;
+  }
+
+  const allSorted = [...future, ...past.reverse()];
+  const maxDays = Math.max(...future.map(e => daysUntil(e.date)), 1);
+
+  list.innerHTML = '';
+  allSorted.forEach((ev, i) => {
+    const days = daysUntil(ev.date);
+    const isPast = days < 0;
+    const isToday = days === 0;
+    const colorIndex = i % COLORS.length;
+    const color = COLORS[colorIndex];
+    const pct = isPast ? 100 : Math.max(3, Math.round((1 - days / (maxDays + 10)) * 100));
+
+    const row = document.createElement('div');
+    row.className = 'event-row' + (isPast ? ' past' : '');
+
+    let daysLabel = '';
+    if (isToday) daysLabel = '<span class="tag today-badge">Сегодня!</span>';
+    else if (isPast) daysLabel = `<span style="font-family:var(--font-display);font-size:11px;color:var(--muted);">${Math.abs(days)} дн. назад</span>`;
+    else daysLabel = `<span style="font-family:var(--font-display);font-size:13px;font-weight:700;color:${color};">${days} дн.</span>`;
+
+    row.innerHTML = `
+      <div class="event-left">
+        <div class="event-emoji">${ev.emoji}</div>
+        <div>
+          <div class="event-name">${ev.name}</div>
+          <div class="event-date-text">${formatDate(ev.date)}</div>
+        </div>
+      </div>
+      <div class="bar-section">
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct}%;background:${isPast ? 'rgba(255,255,255,0.1)' : color};"></div>
+        </div>
+        <div class="bar-meta">
+          <div class="bar-days-text">${daysLabel}</div>
+          <div class="bar-pct">${pct}%</div>
+        </div>
+      </div>
+      <div class="event-right">
+        <button class="delete-btn" onclick="deleteEvent(${ev.id})" title="Удалить">×</button>
+      </div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+if (events.length === 0) {
+  events = [
+    { id: nextId++, name: 'Последний звонок', date: '2026-05-25', emoji: '🎓' },
+    { id: nextId++, name: 'Экзамен по математике', date: '2026-06-10', emoji: '📝' },
+    { id: nextId++, name: 'День рождения Артёма', date: '2026-07-03', emoji: '🎂' },
+    { id: nextId++, name: 'Каникулы', date: '2026-06-01', emoji: '✈️' },
+  ];
+  save();
+}
+
+render();
+</script>
+</body>
+</html>
